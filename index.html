@@ -136,9 +136,11 @@ nav{gap:9px}
 @media(max-width:790px){.market>.guide{grid-column:auto;grid-row:auto}.market>.ai-note{margin-top:-6px}}
 .ai-note{grid-column:1;margin:-14px 2px 0;text-align:right;font-size:.75rem;color:var(--muted)}
 
-.bgm-btn{position:fixed;bottom:14px;right:14px;z-index:2000;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font-size:13px;border:1px solid var(--gold);border-radius:999px;background:rgba(253,247,233,.94);color:var(--ink);font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25)}
-@media(max-width:700px){#bgmText{display:none}.bgm-btn{padding:0 11px;bottom:10px;right:10px}}
-.bgm-btn[aria-pressed=true]{background:var(--blue);color:#fdf7e9}
+.bgm{position:fixed;bottom:14px;right:14px;z-index:2000;display:flex;align-items:center;gap:10px;padding:5px 14px 5px 5px;border:1px solid var(--gold);border-radius:999px;background:rgba(253,247,233,.96);box-shadow:0 2px 10px rgba(0,0,0,.25);font-size:12px;color:var(--ink)}
+.bgm-btn{display:flex;align-items:center;gap:6px;width:36px;height:36px;justify-content:center;padding:0;border:0;border-radius:999px;background:var(--blue);color:#fdf7e9;font-weight:700;font-size:13px;white-space:nowrap}
+.bgm-seek{width:150px;accent-color:var(--blue);cursor:pointer}
+.bgm-time{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:76px;text-align:right}
+@media(max-width:700px){.bgm{bottom:10px;right:10px;left:10px;gap:8px}.bgm-seek{flex:1;width:auto;min-width:0}.bgm-time{min-width:0}}
 </style>
 
 </head>
@@ -602,12 +604,21 @@ measureFloor();
 new ResizeObserver(measureFloor).observe(map);
 
 </script>
-<button type="button" class="bgm-btn" id="bgmBtn" aria-pressed="false"><span id="bgmIcon" aria-hidden="true">▶</span><span id="bgmText">음악 재생</span></button>
-<audio id="bgm" src="audio/bgm.mp3" loop preload="auto"></audio>
+<div class="bgm" role="group" aria-label="배경음악">
+<button type="button" class="bgm-btn" id="bgmBtn" aria-pressed="false" aria-label="음악 재생" title="음악 재생"><svg id="bgmIcon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg></button>
+<input type="range" class="bgm-seek" id="bgmSeek" min="0" max="1000" value="0" aria-label="재생 위치">
+<span class="bgm-time" id="bgmTime">0:00 / 0:00</span>
+</div>
+<audio id="bgm" src="audio/bgm.mp3?v=2" loop preload="auto"></audio>
 <script>
-(function(){var a=document.getElementById('bgm'),b=document.getElementById('bgmBtn'),i=document.getElementById('bgmIcon'),t=document.getElementById('bgmText');
-function ui(p){b.setAttribute('aria-pressed',p);i.textContent=p?'❚❚':'▶';t.textContent=p?'음악 멈춤':'음악 재생'}
+(function(){var a=document.getElementById('bgm'),b=document.getElementById('bgmBtn'),i=document.getElementById('bgmIcon'),r=document.getElementById('bgmSeek'),tm=document.getElementById('bgmTime'),drag=false;
+function f(x){x=isFinite(x)?Math.floor(x):0;return Math.floor(x/60)+':'+('0'+x%60).slice(-2)}
+function ui(p){b.setAttribute('aria-pressed',p);i.innerHTML=p?'<path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/>':'<path d="M4 2.5v11l9-5.5z"/>';var l=p?'음악 일시정지':'음악 재생';b.setAttribute('aria-label',l);b.title=l}
+function prog(){if(!drag&&a.duration)r.value=a.currentTime/a.duration*1000;tm.textContent=f(drag&&a.duration?r.value/1000*a.duration:a.currentTime)+' / '+f(a.duration)}
 b.addEventListener('click',function(){if(a.paused){a.play().then(function(){ui(true)}).catch(function(){ui(false)})}else{a.pause();ui(false)}});
+r.addEventListener('input',function(){drag=true;prog()});
+r.addEventListener('change',function(){if(a.duration)a.currentTime=r.value/1000*a.duration;drag=false;prog()});
+a.addEventListener('timeupdate',prog);a.addEventListener('loadedmetadata',prog);
 a.addEventListener('pause',function(){ui(false)});a.addEventListener('play',function(){ui(true)});
 a.play().catch(function(){});
 })();
